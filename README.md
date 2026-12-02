@@ -18,6 +18,21 @@ pi install git:github.com/JCarrascoF/pi-ding
 
 Or symlink `src/index.ts` into `~/.pi/agent/extensions/notify.ts`.
 
+### Optional: Click-to-focus
+
+Install `terminal-notifier` if you want clicking a notification to bring your terminal back to the foreground:
+
+```bash
+brew install terminal-notifier
+```
+
+Without it, `pi-ding` automatically falls back to native `osascript` notifications.
+
+### macOS Permissions
+
+- **Notifications**: macOS may prompt you to allow notifications from your terminal or `terminal-notifier` on first run.
+- **Focus detection**: checking the active foreground window uses `System Events` via `osascript`, which may trigger a one-time Automation permission prompt. If denied, `pi-ding` fails open and still delivers notifications normally (you can also disable the check with `PI_NOTIFY_SKIP_FOCUS_CHECK=1`).
+
 ## Configuration (optional env vars)
 
 | Variable | Default | Description |

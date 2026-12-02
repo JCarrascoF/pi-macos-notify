@@ -11,6 +11,8 @@
     "macos"
   ],
   "license": "MIT",
+  "author": "JCarrascoF",
+  "repository": "github:JCarrascoF/pi-ding",
   "pi": {
     "extensions": [
       "./src/index.ts"
