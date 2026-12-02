@@ -1,48 +1,67 @@
 <p align="center">
-  <img src="assets/pi-ding-icon.png" alt="pi-ding icon" width="128" />
+  <img src="assets/pi-ding-icon.png" alt="icono de pi-ding" width="128" />
 </p>
 
-# pi-ding
+<h1 align="center">pi-ding</h1>
 
-Zero-dependency macOS notification extension for [Pi](https://pi.dev).
+<p align="center">
+  Extensión de notificaciones nativas en macOS para <a href="https://pi.dev">Pi</a>, sin dependencias externas.
+  <br />
+  <sub>Español · <a href="README.en.md">English</a></sub>
+</p>
 
-## Features
+---
 
-- **Agent completion (`agent_settled`)**: notifies with elapsed time, tool error indicator (`⚠️` + error sound when any tool fails; `Basso` by default), and a short preview of the last assistant line. Skips aborted runs (`Escape`) and short runs under 5s.
-- **Blocking UI prompts (`ui_prompt_start`)**: notifies when Pi is waiting on a confirmation/selection dialog for more than 1.5s.
-- **Focus-aware**: suppresses notifications when your terminal/IDE (`Ghostty`, `iTerm2`, `Terminal`, `WezTerm`, `Warp`, `Kitty`, `VS Code`, `Cursor`, `Zed`, `Windsurf`, `Antigravity`) is already in the foreground.
-- **Click-to-focus**: uses `terminal-notifier` (`-activate <bundleId>`) when installed, falling back automatically to a native `.app` notifier (preserving the custom icon) and then to `osascript`.
-- **`/ding` command**: run `/ding` to pick an action interactively, or pass `/ding on`, `/ding off`, `/ding test`, `/ding settings` (choose and preview notification sounds, saved to `~/.pi/agent/pi-ding.json`).
+## Características
 
-## Install
+- **Fin de ejecución (`agent_settled`)**: notifica con el tiempo transcurrido, indicador de errores en herramientas (`⚠️` + sonido de error si alguna falló) y un breve extracto de la última línea del asistente. Omite ejecuciones abortadas (`Escape`) o menores de 5s.
+- **Prompts bloqueantes (`ui_prompt_start`)**: avisa cuando Pi lleva más de 1.5s esperando una confirmación o selección.
+- **Detección de foco**: silencia las notificaciones cuando tu terminal o IDE (`Ghostty`, `iTerm2`, `Terminal`, `WezTerm`, `Warp`, `Kitty`, `VS Code`, `Cursor`, `Zed`, `Windsurf`, `Antigravity`) ya está en primer plano.
+- **Icono nativo y clic para enfocar**: compila y cachea automáticamente una mini `.app` en Swift (`~/.pi/agent/pi-ding-notifier.app`) con el icono de `pi-ding` y retorno a tu terminal al hacer clic. Usa `terminal-notifier` si está instalado, o `osascript` como último respaldo.
+- **Comando `/ding` interactivo**: activa o silencia avisos, envía una prueba o elige y previsualiza sonidos del sistema desde Pi.
+
+## Instalación
 
 ```bash
 pi install git:github.com/JCarrascoF/pi-ding
 ```
 
-Or symlink `src/index.ts` into `~/.pi/agent/extensions/ding.ts`.
+También puedes enlazar `src/index.ts` en `~/.pi/agent/extensions/ding.ts`.
 
-### Optional: Click-to-focus
+## Uso
 
-Install `terminal-notifier` if you want clicking a notification to bring your terminal back to the foreground:
+Ejecuta `/ding` sin argumentos para abrir el selector interactivo, o pasa un subcomando directamente:
+
+| Comando | Acción |
+| --- | --- |
+| `/ding` | Abre el menú interactivo |
+| `/ding on` | Activa las notificaciones (persistido) |
+| `/ding off` | Silencia las notificaciones (persistido) |
+| `/ding test` | Envía una notificación de prueba (ignora el foco) |
+| `/ding settings` | Elige y previsualiza los sonidos de aviso y de error |
+
+La configuración elegida con `/ding` se guarda en `~/.pi/agent/pi-ding.json`.
+
+## Notas sobre macOS
+
+- **Sin herramientas extra:** `pi-ding` usa `swiftc` y `sips` incluidos en macOS la primera vez para compilar `~/.pi/agent/pi-ding-notifier.app`. Opcionalmente puedes instalar `terminal-notifier` (`brew install terminal-notifier`) si lo prefieres.
+- **Permisos:** macOS puede pedir permiso una vez para **Notificaciones** y otra para **Automatización** (`System Events`, para comprobar la ventana activa). Si se deniega Automatización, `pi-ding` sigue enviando notificaciones con normalidad.
+
+## Configuración (variables de entorno opcionales)
+
+Las variables de entorno tienen prioridad sobre lo guardado en `~/.pi/agent/pi-ding.json`:
+
+| Variable | Por defecto | Descripción |
+| --- | --- | --- |
+| `PI_NOTIFY_MIN_MS` | `5000` | Duración mínima (ms) antes de notificar |
+| `PI_NOTIFY_PROMPT_DELAY_MS` | `1500` | Retardo (ms) antes de notificar en un prompt bloqueante |
+| `PI_NOTIFY_SOUND` | `Glass` | Nombre del sonido de macOS, o `none` para silenciar |
+| `PI_NOTIFY_ERROR_SOUND` | `Basso` | Sonido de macOS cuando hubo errores en herramientas |
+| `PI_NOTIFY_SKIP_FOCUS_CHECK` | `0` | Ponlo a `1` para notificar aunque la terminal tenga el foco |
+
+## Desarrollo
 
 ```bash
-brew install terminal-notifier
+npm run check   # Comprobación de sintaxis (Node >= 22.6 / 24)
+npm test        # Ejecutar tests unitarios
 ```
-
-Without it, `pi-ding` automatically builds and caches a lightweight native macOS `.app` notifier in `~/.pi/agent/pi-ding-notifier.app` (using built-in `swiftc` and `sips`) so notifications still show the custom `pi-ding` icon.
-
-### macOS Permissions
-
-- **Notifications**: macOS may prompt you to allow notifications from your terminal or `terminal-notifier` on first run.
-- **Focus detection**: checking the active foreground window uses `System Events` via `osascript`, which may trigger a one-time Automation permission prompt. If denied, `pi-ding` fails open and still delivers notifications normally (you can also disable the check with `PI_NOTIFY_SKIP_FOCUS_CHECK=1`).
-
-## Configuration (optional env vars)
-
-| Variable | Default | Description |
-| --- | --- | --- |
-| `PI_NOTIFY_MIN_MS` | `5000` | Minimum run duration (ms) before notifying |
-| `PI_NOTIFY_PROMPT_DELAY_MS` | `1500` | Delay (ms) before notifying on a blocking prompt |
-| `PI_NOTIFY_SOUND` | `Glass` | macOS sound name, or `none` to mute |
-| `PI_NOTIFY_ERROR_SOUND` | `Basso` | macOS sound name when tool errors occurred |
-| `PI_NOTIFY_SKIP_FOCUS_CHECK` | `0` | Set to `1` to notify even when terminal is focused |

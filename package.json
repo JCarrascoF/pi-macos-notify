@@ -1,6 +1,6 @@
 {
   "name": "pi-ding",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "macOS notification extension for Pi (pi.dev) on agent completion and blocking prompts",
   "type": "module",
   "keywords": [
@@ -27,6 +27,10 @@
       "types": "./src/index.ts",
       "default": "./src/index.ts"
     }
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "check": "node --check src/*.ts"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",
