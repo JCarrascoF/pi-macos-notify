@@ -20,7 +20,7 @@
   },
   "files": [
     "src",
-    "assets"
+    "assets/pi-ding-icon.png"
   ],
   "exports": {
     ".": {

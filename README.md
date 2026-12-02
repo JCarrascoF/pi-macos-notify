@@ -20,7 +20,7 @@ Zero-dependency macOS notification extension for [Pi](https://pi.dev).
 pi install git:github.com/JCarrascoF/pi-ding
 ```
 
-Or symlink `src/index.ts` into `~/.pi/agent/extensions/notify.ts`.
+Or symlink `src/index.ts` into `~/.pi/agent/extensions/ding.ts`.
 
 ### Optional: Click-to-focus
 

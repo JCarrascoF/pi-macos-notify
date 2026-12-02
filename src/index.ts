@@ -533,8 +533,10 @@ export default function (pi: ExtensionAPI): void {
 				}
 				const targetOptions = [
 					{ key: "sound", label: `Sonido de notificaciones (actual: ${sound})` },
-					{ key: "errorSound", label: `Sonido de errores (actual: ${errorSound})` },
-				] as const;
+					...(sound === "none"
+						? []
+						: [{ key: "errorSound", label: `Sonido de errores (actual: ${errorSound})` }]),
+				];
 				const chosenTarget = await ctx.ui.select(
 					"Configuración de pi-ding",
 					targetOptions.map((o) => o.label),
