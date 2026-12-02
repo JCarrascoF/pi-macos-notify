@@ -12,8 +12,10 @@
  *
  * Features:
  *   - Uses `terminal-notifier` when installed (enabling click-to-focus back
- *     to the terminal), and falls back automatically to `osascript`.
+ *     to the terminal), falling back automatically to a native `.app`
+ *     notifier (preserving the custom icon) and then to `osascript`.
  *   - Suppresses notifications when the active terminal/IDE app is focused.
+ *   - Persists chosen notification sounds in `~/.pi/agent/pi-ding.json`.
  *
  * Optional environment variables:
  *   - PI_NOTIFY_MIN_MS:           minimum run duration in ms (default: 5000)
