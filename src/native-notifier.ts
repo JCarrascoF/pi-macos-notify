@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -53,24 +53,25 @@ export async function ensureNativeNotifierApp(): Promise<string | null> {
 
 	nativeAppBuildPromise = (async () => {
 		const moduleCacheDir = join(tmpdir(), "pi-ding-swift-cache");
+		const tmpApp = join(tmpdir(), `pi-ding-app-${process.pid}`);
+		const tmpBin = join(tmpApp, "Contents", "MacOS", "pi-ding-notifier");
 		try {
 			const plistTemplate = readFileSync(PLIST_TEMPLATE_PATH, "utf8");
 			const plistContent = plistTemplate.replace("__BUNDLE_ID__", `com.jcarrascof.pi-ding.v${NATIVE_APP_VERSION}`);
 
-			const macosDir = join(NATIVE_APP_PATH, "Contents", "MacOS");
-			const resourcesDir = join(NATIVE_APP_PATH, "Contents", "Resources");
-			rmSync(NATIVE_APP_PATH, { recursive: true, force: true });
+			const macosDir = join(tmpApp, "Contents", "MacOS");
+			const resourcesDir = join(tmpApp, "Contents", "Resources");
 			mkdirSync(macosDir, { recursive: true });
 			mkdirSync(resourcesDir, { recursive: true });
 
-			writeFileSync(join(NATIVE_APP_PATH, "Contents", "Info.plist"), plistContent, "utf8");
+			writeFileSync(join(tmpApp, "Contents", "Info.plist"), plistContent, "utf8");
 
 			await execFileAsync("swiftc", [
 				"-module-cache-path",
 				moduleCacheDir,
 				SWIFT_TEMPLATE_PATH,
 				"-o",
-				binPath,
+				tmpBin,
 				"-framework",
 				"AppKit",
 			]);
@@ -80,13 +81,18 @@ export async function ensureNativeNotifierApp(): Promise<string | null> {
 				await execFileAsync("sips", ["-s", "format", "icns", "-z", "512", "512", ICON_PATH, "--out", icnsPath]);
 			}
 
-			await execFileAsync("codesign", ["--force", "--deep", "--sign", "-", NATIVE_APP_PATH]).catch(() => undefined);
+			await execFileAsync("codesign", ["--force", "--deep", "--sign", "-", tmpApp]).catch(() => undefined);
+
+			rmSync(NATIVE_APP_PATH, { recursive: true, force: true });
+			renameSync(tmpApp, NATIVE_APP_PATH);
+
 			await execFileAsync(LSREGISTER_PATH, ["-f", NATIVE_APP_PATH]).catch(() => undefined);
 			writeFileSync(stampPath, `${expectedStamp}\n`, "utf8");
 			return existsSync(binPath) ? binPath : null;
 		} catch {
 			return null;
 		} finally {
+			rmSync(tmpApp, { recursive: true, force: true });
 			nativeAppBuildPromise = null;
 		}
 	})();
