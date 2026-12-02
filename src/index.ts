@@ -1,5 +1,5 @@
 /**
- * Pi Notify Extension (macOS)
+ * Pi Ding Extension (macOS)
  *
  * Sends native macOS notifications when:
  *   1. Pi finishes a full agent run (`agent_settled`), including elapsed time,
@@ -26,7 +26,7 @@
  */
 
 import { type ChildProcess, execFile } from "node:child_process";
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -282,22 +282,23 @@ async function ensureNativeNotifierApp(): Promise<string | null> {
 	nativeAppBuildPromise = (async () => {
 		const tmpSource = join(tmpdir(), `pi-ding-${process.pid}.swift`);
 		const moduleCacheDir = join(tmpdir(), "pi-ding-swift-cache");
+		const tmpApp = join(tmpdir(), `pi-ding-app-${process.pid}`);
+		const tmpBin = join(tmpApp, "Contents", "MacOS", "pi-ding-notifier");
 		try {
-			const macosDir = join(NATIVE_APP_PATH, "Contents", "MacOS");
-			const resourcesDir = join(NATIVE_APP_PATH, "Contents", "Resources");
-			rmSync(NATIVE_APP_PATH, { recursive: true, force: true });
+			const macosDir = join(tmpApp, "Contents", "MacOS");
+			const resourcesDir = join(tmpApp, "Contents", "Resources");
 			mkdirSync(macosDir, { recursive: true });
 			mkdirSync(resourcesDir, { recursive: true });
 
 			writeFileSync(tmpSource, NATIVE_SWIFT_SOURCE, "utf8");
-			writeFileSync(join(NATIVE_APP_PATH, "Contents", "Info.plist"), NATIVE_INFO_PLIST, "utf8");
+			writeFileSync(join(tmpApp, "Contents", "Info.plist"), NATIVE_INFO_PLIST, "utf8");
 
 			await execFileAsync("swiftc", [
 				"-module-cache-path",
 				moduleCacheDir,
 				tmpSource,
 				"-o",
-				binPath,
+				tmpBin,
 				"-framework",
 				"AppKit",
 			]);
@@ -307,7 +308,11 @@ async function ensureNativeNotifierApp(): Promise<string | null> {
 				await execFileAsync("sips", ["-s", "format", "icns", "-z", "512", "512", ICON_PATH, "--out", icnsPath]);
 			}
 
-			await execFileAsync("codesign", ["--force", "--deep", "--sign", "-", NATIVE_APP_PATH]).catch(() => undefined);
+			await execFileAsync("codesign", ["--force", "--deep", "--sign", "-", tmpApp]).catch(() => undefined);
+
+			rmSync(NATIVE_APP_PATH, { recursive: true, force: true });
+			renameSync(tmpApp, NATIVE_APP_PATH);
+
 			await execFileAsync(
 				"/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
 				["-f", NATIVE_APP_PATH],
@@ -318,6 +323,7 @@ async function ensureNativeNotifierApp(): Promise<string | null> {
 			return null;
 		} finally {
 			rmSync(tmpSource, { force: true });
+			rmSync(tmpApp, { recursive: true, force: true });
 			nativeAppBuildPromise = null;
 		}
 	})();

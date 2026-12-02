@@ -8,7 +8,7 @@ Zero-dependency macOS notification extension for [Pi](https://pi.dev).
 
 ## Features
 
-- **Agent completion (`agent_settled`)**: notifies with elapsed time, tool error indicator (`⚠️` + `Basso` sound when any tool fails), and a short preview of the last assistant line. Skips aborted runs (`Escape`) and short runs under 5s.
+- **Agent completion (`agent_settled`)**: notifies with elapsed time, tool error indicator (`⚠️` + error sound when any tool fails; `Basso` by default), and a short preview of the last assistant line. Skips aborted runs (`Escape`) and short runs under 5s.
 - **Blocking UI prompts (`ui_prompt_start`)**: notifies when Pi is waiting on a confirmation/selection dialog for more than 1.5s.
 - **Focus-aware**: suppresses notifications when your terminal/IDE (`Ghostty`, `iTerm2`, `Terminal`, `WezTerm`, `Warp`, `Kitty`, `VS Code`, `Cursor`, `Zed`, `Windsurf`, `Antigravity`) is already in the foreground.
 - **Click-to-focus**: uses `terminal-notifier` (`-activate <bundleId>`) when installed, falling back automatically to a native `.app` notifier (preserving the custom icon) and then to `osascript`.
