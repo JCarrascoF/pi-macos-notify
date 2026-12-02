@@ -1,6 +1,6 @@
 {
   "name": "pi-ding",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "description": "macOS notification extension for Pi (pi.dev) on agent completion and blocking prompts",
   "type": "module",
   "keywords": [
@@ -19,7 +19,8 @@
     ]
   },
   "files": [
-    "src"
+    "src",
+    "assets/pi-ding-icon.png"
   ],
   "exports": {
     ".": {
@@ -28,6 +29,7 @@
     }
   },
   "peerDependencies": {
-    "@earendil-works/pi-coding-agent": "*"
+    "@earendil-works/pi-coding-agent": "*",
+    "@earendil-works/pi-tui": "*"
   }
 }
