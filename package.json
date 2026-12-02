@@ -1,6 +1,6 @@
 {
   "name": "pi-ding",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "macOS notification extension for Pi (pi.dev) on agent completion and blocking prompts",
   "type": "module",
   "keywords": [
