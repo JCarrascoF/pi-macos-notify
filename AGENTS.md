@@ -1,0 +1,12 @@
+# AGENTS.md
+
+## Versionado en PRs
+
+- `package.json` (`version`) es la única fuente de verdad del versionado del paquete.
+- Aplica el bump de versión (SemVer) **siempre como último commit dedicado de la rama**, una vez terminados todos los cambios y antes de abrir/mergear la PR:
+  - `minor`: nueva funcionalidad retrocompatible.
+  - `patch`: bugfixes o ajustes menores.
+  - `major`: cambios incompatibles (comando `/notify` o variables de entorno `PI_NOTIFY_*`).
+  - Sin bump si la PR solo toca docs, tests o CI. (Si hay duda entre niveles, pregunta antes.)
+- Para aplicar el bump: actualiza `version` en `package.json` y valida con `node --check src/index.ts`.
+- **No crees tags (`v*`) ni GitHub Releases manualmente**: al mergear a `main` con `version` actualizada en `package.json`, `.github/workflows/release.yml` crea el tag y publica el Release automáticamente.
