@@ -8,12 +8,19 @@ let sound = env["PI_DING_SOUND"] ?? ""
 let activateBundleId = env["PI_DING_ACTIVATE_BUNDLE_ID"] ?? ""
 
 private func activateApp(bundleId: String) {
-	guard !bundleId.isEmpty,
-		let appUrl = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId)
-	else { return }
-	let config = NSWorkspace.OpenConfiguration()
-	config.activates = true
-	NSWorkspace.shared.openApplication(at: appUrl, configuration: config)
+	guard !bundleId.isEmpty else { return }
+	if let running = NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).first {
+		if #available(macOS 14.0, *) {
+			NSApp.yieldActivation(to: running)
+		}
+		running.activate(options: .activateAllWindows)
+	}
+
+	let openTask = Process()
+	openTask.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+	openTask.arguments = ["-b", bundleId]
+	try? openTask.run()
+	openTask.waitUntilExit()
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSUserNotificationCenterDelegate {
@@ -58,14 +65,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSUserNotificationCent
 		}
 		center.deliver(note)
 
-		DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+		DispatchQueue.main.asyncAfter(deadline: .now() + 30.0) {
 			NSApp.terminate(nil)
 		}
 	}
 }
 
 let app = NSApplication.shared
-app.setActivationPolicy(.prohibited)
+app.setActivationPolicy(.accessory)
 let delegate = AppDelegate()
 app.delegate = delegate
 app.run()

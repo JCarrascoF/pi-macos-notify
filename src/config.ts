@@ -2,7 +2,6 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
-export const DEFAULT_MIN_DURATION_MS = 5000;
 export const DEFAULT_PROMPT_DELAY_MS = 1500;
 export const DEFAULT_SOUND = "Glass";
 export const DEFAULT_ERROR_SOUND = "Basso";
@@ -30,6 +29,7 @@ export interface DingConfig {
 	enabled?: boolean;
 	sound?: string;
 	errorSound?: string;
+	onboarded?: boolean;
 }
 
 /** Load persisted pi-ding settings, returning an empty object on missing or invalid JSON. */
@@ -43,6 +43,7 @@ export function loadConfig(configPath = CONFIG_PATH): DingConfig {
 			enabled: typeof cfg.enabled === "boolean" ? cfg.enabled : undefined,
 			sound: typeof cfg.sound === "string" ? cfg.sound : undefined,
 			errorSound: typeof cfg.errorSound === "string" ? cfg.errorSound : undefined,
+			onboarded: typeof cfg.onboarded === "boolean" ? cfg.onboarded : undefined,
 		};
 	} catch {
 		return {};

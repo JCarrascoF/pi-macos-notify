@@ -14,11 +14,13 @@
 
 ## Características
 
-- **Fin de ejecución (`agent_settled`)**: notifica con el tiempo transcurrido, indicador de errores en herramientas (`⚠️` + sonido de error si alguna falló) y un breve extracto de la última línea del asistente. Omite ejecuciones abortadas (`Escape`) o menores de 5s.
+- **Fin de ejecución (`agent_settled`)**: notifica con indicador de errores en herramientas (`⚠️` + sonido de error si alguna falló) y un breve extracto de la última línea del asistente. Omite ejecuciones abortadas (`Escape`).
 - **Prompts bloqueantes (`ui_prompt_start`)**: avisa cuando Pi lleva más de 1.5s esperando una confirmación o selección.
 - **Detección de foco**: silencia las notificaciones cuando tu terminal o IDE (`Ghostty`, `iTerm2`, `Terminal`, `WezTerm`, `Warp`, `Kitty`, `VS Code`, `Cursor`, `Zed`, `Windsurf`, `Antigravity`) ya está en primer plano.
 - **Icono nativo y clic para enfocar**: compila y cachea automáticamente una mini `.app` en Swift (`~/.pi/agent/pi-ding-notifier.app`) con el icono de `pi-ding` y retorno a tu terminal al hacer clic. Usa `terminal-notifier` si está instalado, o `osascript` como último respaldo.
 - **Comando `/ding` interactivo**: activa o silencia avisos, envía una prueba o elige y previsualiza sonidos del sistema desde Pi.
+- **Onboarding en primer arranque**: al iniciar la sesión por primera vez, muestra un aviso indicando que ejecuta `/ding test` y aprueba las notificaciones en macOS.
+- **Prueba diferida**: `/ding test` envía la notificación de prueba tras ~3s, para que puedas cambiar de ventana antes de verla.
 
 ## Instalación
 
@@ -37,7 +39,7 @@ Ejecuta `/ding` sin argumentos para abrir el selector interactivo, o pasa un sub
 | `/ding` | Abre el menú interactivo |
 | `/ding on` | Activa las notificaciones (persistido) |
 | `/ding off` | Silencia las notificaciones (persistido) |
-| `/ding test` | Envía una notificación de prueba (ignora el foco) |
+| `/ding test` | Envía una notificación de prueba en ~3s (ignora el foco) |
 | `/ding settings` | Elige y previsualiza los sonidos de aviso y de error |
 
 La configuración elegida con `/ding` se guarda en `~/.pi/agent/pi-ding.json`.
@@ -53,7 +55,6 @@ Las variables de entorno tienen prioridad sobre lo guardado en `~/.pi/agent/pi-d
 
 | Variable | Por defecto | Descripción |
 | --- | --- | --- |
-| `PI_NOTIFY_MIN_MS` | `5000` | Duración mínima (ms) antes de notificar |
 | `PI_NOTIFY_PROMPT_DELAY_MS` | `1500` | Retardo (ms) antes de notificar en un prompt bloqueante |
 | `PI_NOTIFY_SOUND` | `Glass` | Nombre del sonido de macOS, o `none` para silenciar |
 | `PI_NOTIFY_ERROR_SOUND` | `Basso` | Sonido de macOS cuando hubo errores en herramientas |

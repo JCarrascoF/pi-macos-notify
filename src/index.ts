@@ -2,8 +2,8 @@
  * Pi Ding Extension (macOS)
  *
  * Sends native macOS notifications when:
- *   1. Pi finishes a full agent run (`agent_settled`), including elapsed time,
- *      tool error indicator, and a short preview of the last assistant response.
+ *   1. Pi finishes a full agent run (`agent_settled`), including a
+ *      tool error indicator and a short preview of the last assistant response.
  *   2. Pi blocks waiting on a user-facing prompt (`ui_prompt_start`), such as
  *      a confirmation or selection dialog.
  *
@@ -17,7 +17,6 @@
  *   - Suppresses notifications when the active terminal/IDE app is focused.
  *
  * Optional environment variables:
- *   - PI_NOTIFY_MIN_MS:           minimum run duration in ms (default: 5000)
  *   - PI_NOTIFY_PROMPT_DELAY_MS:  delay before notifying on UI prompts (default: 1500)
  *   - PI_NOTIFY_SOUND:            macOS sound name, or "none" to mute (default: "Glass")
  *   - PI_NOTIFY_ERROR_SOUND:      sound when tools failed (default: "Basso")
@@ -28,15 +27,14 @@ import { basename } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import {
 	DEFAULT_ERROR_SOUND,
-	DEFAULT_MIN_DURATION_MS,
 	DEFAULT_PROMPT_DELAY_MS,
 	DEFAULT_SOUND,
 	getAvailableSounds,
 	loadConfig,
 	saveConfig,
 } from "./config.ts";
-import { extractMessagePreview, formatDuration, MAX_PREVIEW_CHARS, truncate } from "./format.ts";
-import { previewSound, sendMacNotification, stopPreview } from "./macos.ts";
+import { extractMessagePreview, MAX_PREVIEW_CHARS, truncate } from "./format.ts";
+import { initTerminalBundleFallback, previewSound, sendMacNotification, stopPreview } from "./macos.ts";
 
 type CommandContext = Parameters<Parameters<ExtensionAPI["registerCommand"]>[1]["handler"]>[1];
 
@@ -106,14 +104,13 @@ async function pickSound(title: string, current: string, ctx: CommandContext): P
 
 export default function (pi: ExtensionAPI): void {
 	const config = loadConfig();
-	const minDurationMs = Number(process.env.PI_NOTIFY_MIN_MS ?? DEFAULT_MIN_DURATION_MS);
 	const promptDelayMs = Number(process.env.PI_NOTIFY_PROMPT_DELAY_MS ?? DEFAULT_PROMPT_DELAY_MS);
 
 	let enabled = config.enabled ?? true;
 	let sound = process.env.PI_NOTIFY_SOUND ?? config.sound ?? DEFAULT_SOUND;
 	let errorSound = process.env.PI_NOTIFY_ERROR_SOUND ?? config.errorSound ?? DEFAULT_ERROR_SOUND;
+	let onboarded = config.onboarded ?? false;
 
-	let startedAt: number | null = null;
 	let lastPreview: string | undefined;
 	let toolErrors = 0;
 	let promptTimer: ReturnType<typeof setTimeout> | null = null;
@@ -125,7 +122,7 @@ export default function (pi: ExtensionAPI): void {
 		}
 	};
 
-	const persist = () => saveConfig({ enabled, sound, errorSound });
+	const persist = () => saveConfig({ enabled, sound, errorSound, onboarded });
 
 	pi.registerCommand("ding", {
 		description: "Controla las notificaciones de macOS (on | off | test | settings)",
@@ -159,10 +156,15 @@ export default function (pi: ExtensionAPI): void {
 			}
 			if (action === "test") {
 				const project = basename(ctx.cwd) || "Pi";
-				await sendMacNotification(`Pi · ${project}`, "Notificación de prueba", sound, {
-					bypassFocusCheck: true,
-				});
-				ctx.ui.notify("Notificación de prueba enviada", "info");
+				ctx.ui.notify(
+					"Notificación de prueba en 3s (cambia de ventana para probar el clic; si macOS pide permiso, apruébalo)...",
+					"info",
+				);
+				setTimeout(() => {
+					void sendMacNotification(`Pi · ${project}`, "Notificación de prueba", sound, {
+						bypassFocusCheck: true,
+					});
+				}, 3000);
 				return;
 			}
 			if (action === "settings") {
@@ -209,8 +211,19 @@ export default function (pi: ExtensionAPI): void {
 		},
 	});
 
+	pi.on("session_start", async (_event, ctx) => {
+		void initTerminalBundleFallback();
+		if (!onboarded && ctx.hasUI) {
+			onboarded = true;
+			persist();
+			ctx.ui.notify(
+				"pi-ding activo. Si es la primera vez, ejecuta /ding test y aprueba las notificaciones en macOS.",
+				"info",
+			);
+		}
+	});
+
 	pi.on("agent_start", async () => {
-		startedAt = Date.now();
 		lastPreview = undefined;
 		toolErrors = 0;
 	});
@@ -247,20 +260,16 @@ export default function (pi: ExtensionAPI): void {
 
 	pi.on("agent_settled", async (event, ctx) => {
 		clearPromptTimer();
-		const elapsedMs = startedAt !== null ? Date.now() - startedAt : 0;
 		const preview = lastPreview;
 		const errors = toolErrors;
-		startedAt = null;
 		lastPreview = undefined;
 		toolErrors = 0;
 
 		if (!enabled || !ctx.hasUI || event.aborted) return;
-		if (elapsedMs < minDurationMs) return;
 
 		const project = basename(ctx.cwd) || "Pi";
-		const duration = formatDuration(elapsedMs);
 		const statusPrefix =
-			errors > 0 ? `⚠️ ${duration} (${errors} ${errors === 1 ? "error" : "errores"})` : `Listo en ${duration}`;
+			errors > 0 ? `⚠️ ${errors} ${errors === 1 ? "error" : "errores"}` : "Listo";
 		const body = preview ? `${statusPrefix} — ${preview}` : statusPrefix;
 		const activeSound = sound === "none" ? "none" : errors > 0 ? errorSound : sound;
 		await sendMacNotification(`Pi · ${project}`, body, activeSound);
