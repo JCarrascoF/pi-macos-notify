@@ -14,7 +14,7 @@
 
 ## Features
 
-- **Agent completion (`agent_settled`)**: notifies with elapsed time, a tool error indicator (`⚠️` + error sound if any tool failed), and a short preview of the last assistant line. Skips aborted runs (`Escape`) and runs under 5s.
+- **Agent completion (`agent_settled`)**: notifies with a tool error indicator (`⚠️` + error sound if any tool failed), and a short preview of the last assistant line. Skips aborted runs (`Escape`).
 - **Blocking UI prompts (`ui_prompt_start`)**: notifies when Pi is waiting on a confirmation or selection dialog for more than 1.5s.
 - **Focus-aware**: suppresses notifications when your terminal or IDE (`Ghostty`, `iTerm2`, `Terminal`, `WezTerm`, `Warp`, `Kitty`, `VS Code`, `Cursor`, `Zed`, `Windsurf`, `Antigravity`) is already in the foreground.
 - **Native icon & click-to-focus**: automatically builds and caches a lightweight Swift `.app` notifier (`~/.pi/agent/pi-ding-notifier.app`) with the custom `pi-ding` icon and click-to-focus back to your terminal. Uses `terminal-notifier` if installed, or falls back to `osascript`.
@@ -53,7 +53,6 @@ Environment variables override values saved in `~/.pi/agent/pi-ding.json`:
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `PI_NOTIFY_MIN_MS` | `5000` | Minimum run duration (ms) before notifying |
 | `PI_NOTIFY_PROMPT_DELAY_MS` | `1500` | Delay (ms) before notifying on a blocking prompt |
 | `PI_NOTIFY_SOUND` | `Glass` | macOS sound name, or `none` to mute |
 | `PI_NOTIFY_ERROR_SOUND` | `Basso` | macOS sound name when tool errors occurred |

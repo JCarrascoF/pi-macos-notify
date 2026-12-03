@@ -4,16 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { getAvailableSounds, loadConfig, saveConfig } from "../src/config.ts";
-import { extractMessagePreview, formatDuration, truncate } from "../src/format.ts";
+import { extractMessagePreview, truncate } from "../src/format.ts";
 import { getTerminalBundleId } from "../src/macos.ts";
-
-test("formatDuration formats seconds and minutes", () => {
-	assert.equal(formatDuration(0), "0s");
-	assert.equal(formatDuration(4900), "5s");
-	assert.equal(formatDuration(60_000), "1m");
-	assert.equal(formatDuration(125_000), "2m 5s");
-	assert.equal(formatDuration(-1000), "0s");
-});
 
 test("truncate collapses whitespace and adds ellipsis when exceeding maxChars", () => {
 	assert.equal(truncate("  hello   world  ", 20), "hello world");

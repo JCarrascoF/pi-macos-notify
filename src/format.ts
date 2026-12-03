@@ -1,16 +1,5 @@
 export const MAX_PREVIEW_CHARS = 90;
 
-/** Format a millisecond duration into a compact human-readable string (e.g. "12s", "2m 5s"). */
-export function formatDuration(ms: number): string {
-	const totalSeconds = Math.max(0, Math.round(ms / 1000));
-	if (totalSeconds < 60) {
-		return `${totalSeconds}s`;
-	}
-	const minutes = Math.floor(totalSeconds / 60);
-	const seconds = totalSeconds % 60;
-	return seconds > 0 ? `${minutes}m ${seconds}s` : `${minutes}m`;
-}
-
 /** Collapse whitespace and truncate text to maxChars with an ellipsis if needed. */
 export function truncate(text: string, maxChars = MAX_PREVIEW_CHARS): string {
 	const normalized = text.replace(/\s+/g, " ").trim();
