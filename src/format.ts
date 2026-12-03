@@ -37,3 +37,12 @@ export function extractMessagePreview(message: unknown): string | undefined {
 	const lastLine = lines.at(-1);
 	return lastLine ? truncate(lastLine, MAX_PREVIEW_CHARS) : undefined;
 }
+
+/** Build the notification body for an agent_settled event. */
+export function buildSettledBody(errors: number, preview: string | undefined): string {
+	if (errors > 0) {
+		const errorPrefix = `⚠️ ${errors} ${errors === 1 ? "error" : "errores"}`;
+		return preview ? `${errorPrefix} — ${preview}` : errorPrefix;
+	}
+	return preview ?? "Listo";
+}

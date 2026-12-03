@@ -33,7 +33,7 @@ import {
 	loadConfig,
 	saveConfig,
 } from "./config.ts";
-import { extractMessagePreview, MAX_PREVIEW_CHARS, truncate } from "./format.ts";
+import { buildSettledBody, extractMessagePreview, MAX_PREVIEW_CHARS, truncate } from "./format.ts";
 import { initTerminalBundleFallback, previewSound, sendMacNotification, stopPreview } from "./macos.ts";
 
 type CommandContext = Parameters<Parameters<ExtensionAPI["registerCommand"]>[1]["handler"]>[1];
@@ -268,9 +268,7 @@ export default function (pi: ExtensionAPI): void {
 		if (!enabled || !ctx.hasUI || event.aborted) return;
 
 		const project = basename(ctx.cwd) || "Pi";
-		const statusPrefix =
-			errors > 0 ? `⚠️ ${errors} ${errors === 1 ? "error" : "errores"}` : "Listo";
-		const body = preview ? `${statusPrefix} — ${preview}` : statusPrefix;
+		const body = buildSettledBody(errors, preview);
 		const activeSound = sound === "none" ? "none" : errors > 0 ? errorSound : sound;
 		await sendMacNotification(`Pi · ${project}`, body, activeSound);
 	});
