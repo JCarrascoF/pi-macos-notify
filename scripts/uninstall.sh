@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Keep in sync with uninstallMacArtifacts() in src/native-notifier.ts (same target list).
+
 LSREGISTER="/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 AGENT_DIR="${HOME}/.pi/agent"
 TMP_BASE="${TMPDIR:-/tmp}"

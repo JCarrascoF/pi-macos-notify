@@ -3,7 +3,6 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writ
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { CONFIG_PATH } from "./config.ts";
 
 const SRC_DIR = dirname(fileURLToPath(import.meta.url));
 export const ICON_PATH = join(SRC_DIR, "..", "assets", "pi-macos-notify-icon.png");
@@ -104,28 +103,36 @@ export async function ensureNativeNotifierApp(): Promise<string | null> {
 	return nativeAppBuildPromise;
 }
 
+export interface UninstallOptions {
+	/** Override the agent directory (defaults to ~/.pi/agent). */
+	agentDir?: string;
+	/** Override the tmp base directory (defaults to os.tmpdir()). */
+	tmpBase?: string;
+}
+
 /** Unregister the helper .app from LaunchServices and remove all local macOS artifacts. */
-export async function uninstallMacArtifacts(): Promise<void> {
-	const agentDir = join(homedir(), ".pi", "agent");
+export async function uninstallMacArtifacts(options: UninstallOptions = {}): Promise<void> {
+	const agentDir = options.agentDir ?? join(homedir(), ".pi", "agent");
+	const tmpBase = options.tmpBase ?? tmpdir();
+	const nativeAppPath = join(agentDir, "pi-macos-notify.app");
 	const legacyAppPath = join(agentDir, "pi-ding-notifier.app");
-	const legacyConfigPath = join(agentDir, "pi-ding.json");
+	const targets = [
+		nativeAppPath,
+		join(agentDir, "pi-macos-notify.json"),
+		legacyAppPath,
+		join(agentDir, "pi-ding.json"),
+		join(tmpBase, "pi-macos-notify-swift-cache"),
+		join(tmpBase, "pi-ding-swift-cache"),
+	];
 
 	if (process.platform === "darwin") {
-		for (const appPath of [NATIVE_APP_PATH, legacyAppPath]) {
+		for (const appPath of [nativeAppPath, legacyAppPath]) {
 			if (existsSync(appPath)) {
 				await execFileAsync(LSREGISTER_PATH, ["-u", appPath]).catch(() => undefined);
 			}
 		}
 	}
 
-	const targets = [
-		NATIVE_APP_PATH,
-		CONFIG_PATH,
-		legacyAppPath,
-		legacyConfigPath,
-		join(tmpdir(), "pi-macos-notify-swift-cache"),
-		join(tmpdir(), "pi-ding-swift-cache"),
-	];
 	for (const target of targets) {
 		rmSync(target, { recursive: true, force: true });
 	}
