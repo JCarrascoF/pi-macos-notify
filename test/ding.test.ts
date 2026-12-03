@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { getAvailableSounds, loadConfig, saveConfig } from "../src/config.ts";
-import { extractMessagePreview, truncate } from "../src/format.ts";
+import { buildSettledBody, extractMessagePreview, truncate } from "../src/format.ts";
 import { getTerminalBundleId } from "../src/macos.ts";
 
 test("truncate collapses whitespace and adds ellipsis when exceeding maxChars", () => {
@@ -72,4 +72,11 @@ test("getTerminalBundleId resolves known terminals and Kitty", () => {
 	assert.equal(getTerminalBundleId({ KITTY_WINDOW_ID: "1" }), "net.kovidgoyal.kitty");
 	assert.equal(getTerminalBundleId({ TERM_PROGRAM: "ghostty" }), "com.mitchellh.ghostty");
 	assert.equal(getTerminalBundleId({ TERM_PROGRAM: "unknown" }), undefined);
+});
+
+test("buildSettledBody builds the notification body for agent_settled", () => {
+	assert.equal(buildSettledBody(0, undefined), "Listo");
+	assert.equal(buildSettledBody(0, "Final summary"), "Final summary");
+	assert.equal(buildSettledBody(1, undefined), "⚠️ 1 error");
+	assert.equal(buildSettledBody(2, "Final summary"), "⚠️ 2 errores — Final summary");
 });
