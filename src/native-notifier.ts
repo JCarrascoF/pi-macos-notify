@@ -5,11 +5,11 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const SRC_DIR = dirname(fileURLToPath(import.meta.url));
-export const ICON_PATH = join(SRC_DIR, "..", "assets", "pi-ding-icon.png");
+export const ICON_PATH = join(SRC_DIR, "..", "assets", "pi-macos-notify-icon.png");
 const SWIFT_TEMPLATE_PATH = join(SRC_DIR, "native", "notifier.swift");
 const PLIST_TEMPLATE_PATH = join(SRC_DIR, "native", "Info.plist.tpl");
 
-export const NATIVE_APP_PATH = join(homedir(), ".pi", "agent", "pi-ding-notifier.app");
+export const NATIVE_APP_PATH = join(homedir(), ".pi", "agent", "pi-macos-notify.app");
 const NATIVE_APP_VERSION = "11";
 const LSREGISTER_PATH =
 	"/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
@@ -28,11 +28,11 @@ export function execFileAsync(command: string, args: string[], env?: NodeJS.Proc
 
 /**
  * Compile and cache a lightweight native macOS .app bundle using swiftc + sips
- * so notifications display the custom pi-ding icon and support click-to-focus.
+ * so notifications display the custom pi-macos-notify icon and support click-to-focus.
  */
 export async function ensureNativeNotifierApp(): Promise<string | null> {
-	const binPath = join(NATIVE_APP_PATH, "Contents", "MacOS", "pi-ding-notifier");
-	const stampPath = join(NATIVE_APP_PATH, ".pi-ding-stamp");
+	const binPath = join(NATIVE_APP_PATH, "Contents", "MacOS", "pi-macos-notify");
+	const stampPath = join(NATIVE_APP_PATH, ".pi-macos-notify-stamp");
 	const iconMtime = existsSync(ICON_PATH) ? String(statSync(ICON_PATH).mtimeMs) : "no-icon";
 	const swiftMtime = existsSync(SWIFT_TEMPLATE_PATH) ? String(statSync(SWIFT_TEMPLATE_PATH).mtimeMs) : "no-swift";
 	const expectedStamp = `${NATIVE_APP_VERSION}:${iconMtime}:${swiftMtime}`;
@@ -52,12 +52,15 @@ export async function ensureNativeNotifierApp(): Promise<string | null> {
 	}
 
 	nativeAppBuildPromise = (async () => {
-		const moduleCacheDir = join(tmpdir(), "pi-ding-swift-cache");
-		const tmpApp = join(tmpdir(), `pi-ding-app-${process.pid}`);
-		const tmpBin = join(tmpApp, "Contents", "MacOS", "pi-ding-notifier");
+		const moduleCacheDir = join(tmpdir(), "pi-macos-notify-swift-cache");
+		const tmpApp = join(tmpdir(), `pi-macos-notify-app-${process.pid}`);
+		const tmpBin = join(tmpApp, "Contents", "MacOS", "pi-macos-notify");
 		try {
 			const plistTemplate = readFileSync(PLIST_TEMPLATE_PATH, "utf8");
-			const plistContent = plistTemplate.replace("__BUNDLE_ID__", `com.jcarrascof.pi-ding.v${NATIVE_APP_VERSION}`);
+			const plistContent = plistTemplate.replace(
+				"__BUNDLE_ID__",
+				`com.jcarrascof.pi-macos-notify.v${NATIVE_APP_VERSION}`,
+			);
 
 			const macosDir = join(tmpApp, "Contents", "MacOS");
 			const resourcesDir = join(tmpApp, "Contents", "Resources");
@@ -98,4 +101,39 @@ export async function ensureNativeNotifierApp(): Promise<string | null> {
 	})();
 
 	return nativeAppBuildPromise;
+}
+
+export interface UninstallOptions {
+	/** Override the agent directory (defaults to ~/.pi/agent). */
+	agentDir?: string;
+	/** Override the tmp base directory (defaults to os.tmpdir()). */
+	tmpBase?: string;
+}
+
+/** Unregister the helper .app from LaunchServices and remove all local macOS artifacts. */
+export async function uninstallMacArtifacts(options: UninstallOptions = {}): Promise<void> {
+	const agentDir = options.agentDir ?? join(homedir(), ".pi", "agent");
+	const tmpBase = options.tmpBase ?? tmpdir();
+	const nativeAppPath = join(agentDir, "pi-macos-notify.app");
+	const legacyAppPath = join(agentDir, "pi-ding-notifier.app");
+	const targets = [
+		nativeAppPath,
+		join(agentDir, "pi-macos-notify.json"),
+		legacyAppPath,
+		join(agentDir, "pi-ding.json"),
+		join(tmpBase, "pi-macos-notify-swift-cache"),
+		join(tmpBase, "pi-ding-swift-cache"),
+	];
+
+	if (process.platform === "darwin") {
+		for (const appPath of [nativeAppPath, legacyAppPath]) {
+			if (existsSync(appPath)) {
+				await execFileAsync(LSREGISTER_PATH, ["-u", appPath]).catch(() => undefined);
+			}
+		}
+	}
+
+	for (const target of targets) {
+		rmSync(target, { recursive: true, force: true });
+	}
 }

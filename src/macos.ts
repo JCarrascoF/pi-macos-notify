@@ -118,10 +118,10 @@ export async function sendMacNotification(
 	const nativeBin = await ensureNativeNotifierApp();
 	if (nativeBin) {
 		const envVars = {
-			PI_DING_TITLE: title,
-			PI_DING_BODY: body,
-			PI_DING_SOUND: useSound ? sound : "",
-			PI_DING_ACTIVATE_BUNDLE_ID: terminalBundleId ?? "",
+			PI_MACOS_NOTIFY_TITLE: title,
+			PI_MACOS_NOTIFY_BODY: body,
+			PI_MACOS_NOTIFY_SOUND: useSound ? sound : "",
+			PI_MACOS_NOTIFY_ACTIVATE_BUNDLE_ID: terminalBundleId ?? "",
 		};
 		try {
 			await execFileAsync("open", [
@@ -130,13 +130,13 @@ export async function sendMacNotification(
 				"-a",
 				NATIVE_APP_PATH,
 				"--env",
-				`PI_DING_TITLE=${envVars.PI_DING_TITLE}`,
+				`PI_MACOS_NOTIFY_TITLE=${envVars.PI_MACOS_NOTIFY_TITLE}`,
 				"--env",
-				`PI_DING_BODY=${envVars.PI_DING_BODY}`,
+				`PI_MACOS_NOTIFY_BODY=${envVars.PI_MACOS_NOTIFY_BODY}`,
 				"--env",
-				`PI_DING_SOUND=${envVars.PI_DING_SOUND}`,
+				`PI_MACOS_NOTIFY_SOUND=${envVars.PI_MACOS_NOTIFY_SOUND}`,
 				"--env",
-				`PI_DING_ACTIVATE_BUNDLE_ID=${envVars.PI_DING_ACTIVATE_BUNDLE_ID}`,
+				`PI_MACOS_NOTIFY_ACTIVATE_BUNDLE_ID=${envVars.PI_MACOS_NOTIFY_ACTIVATE_BUNDLE_ID}`,
 			]);
 			return;
 		} catch {

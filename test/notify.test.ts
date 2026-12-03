@@ -1,11 +1,12 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
 import { getAvailableSounds, loadConfig, saveConfig } from "../src/config.ts";
 import { buildSettledBody, extractMessagePreview, truncate } from "../src/format.ts";
 import { getTerminalBundleId } from "../src/macos.ts";
+import { uninstallMacArtifacts } from "../src/native-notifier.ts";
 
 test("truncate collapses whitespace and adds ellipsis when exceeding maxChars", () => {
 	assert.equal(truncate("  hello   world  ", 20), "hello world");
@@ -32,9 +33,9 @@ test("extractMessagePreview handles string and block assistant messages", () => 
 });
 
 test("loadConfig and saveConfig round-trip valid config and ignore invalid JSON", () => {
-	const dir = mkdtempSync(join(tmpdir(), "pi-ding-test-"));
+	const dir = mkdtempSync(join(tmpdir(), "pi-macos-notify-test-"));
 	try {
-		const cfgPath = join(dir, "nested", "pi-ding.json");
+		const cfgPath = join(dir, "nested", "pi-macos-notify.json");
 		assert.deepEqual(loadConfig(cfgPath), {});
 
 		saveConfig({ enabled: false, sound: "Hero", errorSound: "Sosumi", onboarded: true }, cfgPath);
@@ -53,7 +54,7 @@ test("loadConfig and saveConfig round-trip valid config and ignore invalid JSON"
 });
 
 test("getAvailableSounds reads .aiff files and falls back when directory is missing", () => {
-	const dir = mkdtempSync(join(tmpdir(), "pi-ding-sounds-"));
+	const dir = mkdtempSync(join(tmpdir(), "pi-macos-notify-sounds-"));
 	try {
 		writeFileSync(join(dir, "Zebra.aiff"), "", "utf8");
 		writeFileSync(join(dir, "Alpha.aiff"), "", "utf8");
@@ -81,4 +82,33 @@ test("buildSettledBody builds the notification body for agent_settled", () => {
 	assert.equal(buildSettledBody(2, "Final summary"), "⚠️ 2 errores — Final summary");
 	assert.equal(buildSettledBody(2, undefined), "⚠️ 2 errores");
 	assert.equal(buildSettledBody(1, "Final summary"), "⚠️ 1 error — Final summary");
+});
+
+test("uninstallMacArtifacts removes current and legacy artifacts", async () => {
+	const dir = mkdtempSync(join(tmpdir(), "pi-macos-notify-uninstall-"));
+	const agentDir = join(dir, "agent");
+	const tmpBase = join(dir, "tmp");
+	try {
+		const appPath = join(agentDir, "pi-macos-notify.app", "Contents");
+		const legacyAppPath = join(agentDir, "pi-ding-notifier.app");
+		const cachePath = join(tmpBase, "pi-macos-notify-swift-cache");
+		const legacyCachePath = join(tmpBase, "pi-ding-swift-cache");
+		mkdirSync(appPath, { recursive: true });
+		mkdirSync(legacyAppPath, { recursive: true });
+		mkdirSync(cachePath, { recursive: true });
+		mkdirSync(legacyCachePath, { recursive: true });
+		writeFileSync(join(agentDir, "pi-macos-notify.json"), "{}", "utf8");
+		writeFileSync(join(agentDir, "pi-ding.json"), "{}", "utf8");
+
+		await uninstallMacArtifacts({ agentDir, tmpBase });
+
+		assert.equal(existsSync(appPath), false);
+		assert.equal(existsSync(legacyAppPath), false);
+		assert.equal(existsSync(cachePath), false);
+		assert.equal(existsSync(legacyCachePath), false);
+		assert.equal(existsSync(join(agentDir, "pi-macos-notify.json")), false);
+		assert.equal(existsSync(join(agentDir, "pi-ding.json")), false);
+	} finally {
+		rmSync(dir, { recursive: true, force: true });
+	}
 });

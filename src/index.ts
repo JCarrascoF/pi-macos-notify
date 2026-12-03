@@ -1,5 +1,5 @@
 /**
- * Pi Ding Extension (macOS)
+ * Pi macOS Notify Extension
  *
  * Sends native macOS notifications when:
  *   1. Pi finishes a full agent run (`agent_settled`), including a
@@ -8,11 +8,11 @@
  *      a confirmation or selection dialog.
  *
  * Commands:
- *   - /ding [on|off|test|settings]  Configure, mute, or test notifications.
+ *   - /notify [on|off|test|settings|uninstall]  Configure, mute, test, or uninstall.
  *
  * Features:
  *   - Uses `terminal-notifier` when installed, or compiles and caches a native
- *     Swift `.app` bundle (`~/.pi/agent/pi-ding-notifier.app`) with custom icon
+ *     Swift `.app` bundle (`~/.pi/agent/pi-macos-notify.app`) with custom icon
  *     and click-to-focus support, falling back to `osascript`.
  *   - Suppresses notifications when the active terminal/IDE app is focused.
  *
@@ -35,14 +35,16 @@ import {
 } from "./config.ts";
 import { buildSettledBody, extractMessagePreview, MAX_PREVIEW_CHARS, truncate } from "./format.ts";
 import { initTerminalBundleFallback, previewSound, sendMacNotification, stopPreview } from "./macos.ts";
+import { uninstallMacArtifacts } from "./native-notifier.ts";
 
 type CommandContext = Parameters<Parameters<ExtensionAPI["registerCommand"]>[1]["handler"]>[1];
 
-const DING_CHOICES = [
+const NOTIFY_CHOICES = [
 	{ value: "on", label: "on — activar notificaciones" },
 	{ value: "off", label: "off — silenciar notificaciones" },
 	{ value: "test", label: "test — enviar notificación de prueba ahora" },
 	{ value: "settings", label: "settings — elegir el sonido de las notificaciones" },
+	{ value: "uninstall", label: "uninstall — borrar archivos locales de macOS" },
 ] as const;
 
 async function pickSound(title: string, current: string, ctx: CommandContext): Promise<string | undefined> {
@@ -124,10 +126,10 @@ export default function (pi: ExtensionAPI): void {
 
 	const persist = () => saveConfig({ enabled, sound, errorSound, onboarded });
 
-	pi.registerCommand("ding", {
-		description: "Controla las notificaciones de macOS (on | off | test | settings)",
+	pi.registerCommand("notify", {
+		description: "Controla las notificaciones de macOS (on | off | test | settings | uninstall)",
 		getArgumentCompletions: (prefix: string) => {
-			const filtered = DING_CHOICES.filter((c) => c.value.startsWith(prefix.trim().toLowerCase()));
+			const filtered = NOTIFY_CHOICES.filter((c) => c.value.startsWith(prefix.trim().toLowerCase()));
 			return filtered.length > 0 ? filtered : null;
 		},
 		handler: async (args, ctx) => {
@@ -135,10 +137,10 @@ export default function (pi: ExtensionAPI): void {
 			if (!action && ctx.hasUI) {
 				const selected = await ctx.ui.select(
 					`Notificaciones (${enabled ? "activadas" : "silenciadas"})`,
-					DING_CHOICES.map((c) => c.label),
+					NOTIFY_CHOICES.map((c) => c.label),
 				);
 				if (!selected) return;
-				action = DING_CHOICES.find((c) => c.label === selected)?.value ?? "";
+				action = NOTIFY_CHOICES.find((c) => c.label === selected)?.value ?? "";
 			}
 
 			if (action === "on") {
@@ -155,13 +157,14 @@ export default function (pi: ExtensionAPI): void {
 				return;
 			}
 			if (action === "test") {
-				const project = basename(ctx.cwd) || "Pi";
+				const project = basename(ctx.cwd);
+				const title = project && project !== "Pi" ? `Pi · ${project}` : "Pi";
 				ctx.ui.notify(
 					"Notificación de prueba en 3s (cambia de ventana para probar el clic; si macOS pide permiso, apruébalo)...",
 					"info",
 				);
 				setTimeout(() => {
-					void sendMacNotification(`Pi · ${project}`, "Notificación de prueba", sound, {
+					void sendMacNotification(title, "Notificación de prueba", sound, {
 						bypassFocusCheck: true,
 					});
 				}, 3000);
@@ -177,7 +180,7 @@ export default function (pi: ExtensionAPI): void {
 					{ key: "errorSound", label: `Sonido de errores (actual: ${errorSound})` },
 				] as const;
 				const chosenTarget = await ctx.ui.select(
-					"Configuración de pi-ding",
+					"Configuración de pi-macos-notify",
 					targetOptions.map((o) => o.label),
 				);
 				if (!chosenTarget) return;
@@ -204,8 +207,27 @@ export default function (pi: ExtensionAPI): void {
 				return;
 			}
 
+			if (action === "uninstall") {
+				if (ctx.hasUI) {
+					const confirm = await ctx.ui.select(
+						"¿Borrar la mini app, configuración y caché de macOS?",
+						["Sí, borrar archivos locales", "Cancelar"],
+					);
+					if (confirm !== "Sí, borrar archivos locales") return;
+				}
+				stopPreview();
+				clearPromptTimer();
+				enabled = false;
+				await uninstallMacArtifacts();
+				ctx.ui.notify(
+					"Archivos de macOS eliminados. Para quitar la extensión de Pi ejecuta: pi remove npm:pi-macos-notify",
+					"info",
+				);
+				return;
+			}
+
 			ctx.ui.notify(
-				`Notificaciones: ${enabled ? "activadas" : "silenciadas"}. Uso: /ding on | off | test | settings`,
+				`Notificaciones: ${enabled ? "activadas" : "silenciadas"}. Uso: /notify on | off | test | settings | uninstall`,
 				"info",
 			);
 		},
@@ -217,7 +239,7 @@ export default function (pi: ExtensionAPI): void {
 			onboarded = true;
 			persist();
 			ctx.ui.notify(
-				"pi-ding activo. Si es la primera vez, ejecuta /ding test y aprueba las notificaciones en macOS.",
+				"pi-macos-notify activo. Si es la primera vez, ejecuta /notify test y aprueba las notificaciones en macOS.",
 				"info",
 			);
 		}
@@ -245,12 +267,13 @@ export default function (pi: ExtensionAPI): void {
 		if (!enabled || !ctx.hasUI) return;
 		clearPromptTimer();
 
-		const project = basename(ctx.cwd) || "Pi";
+		const project = basename(ctx.cwd);
+		const title = project && project !== "Pi" ? `Pi · ${project}` : "Pi";
 		const detail = event.title ? truncate(event.title, MAX_PREVIEW_CHARS) : "Esperando tu confirmación";
 
 		promptTimer = setTimeout(() => {
 			promptTimer = null;
-			void sendMacNotification(`Pi · ${project}`, `⏸ ${detail}`, sound);
+			void sendMacNotification(title, `⏸ ${detail}`, sound);
 		}, promptDelayMs);
 	});
 
@@ -267,9 +290,10 @@ export default function (pi: ExtensionAPI): void {
 
 		if (!enabled || !ctx.hasUI || event.aborted) return;
 
-		const project = basename(ctx.cwd) || "Pi";
+		const project = basename(ctx.cwd);
+		const title = project && project !== "Pi" ? `Pi · ${project}` : "Pi";
 		const body = buildSettledBody(errors, preview);
 		const activeSound = sound === "none" ? "none" : errors > 0 ? errorSound : sound;
-		await sendMacNotification(`Pi · ${project}`, body, activeSound);
+		await sendMacNotification(title, body, activeSound);
 	});
 }

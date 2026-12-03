@@ -2,10 +2,10 @@ import AppKit
 import Foundation
 
 let env = ProcessInfo.processInfo.environment
-let title = env["PI_DING_TITLE"] ?? "Pi"
-let body = env["PI_DING_BODY"] ?? ""
-let sound = env["PI_DING_SOUND"] ?? ""
-let activateBundleId = env["PI_DING_ACTIVATE_BUNDLE_ID"] ?? ""
+let title = env["PI_MACOS_NOTIFY_TITLE"] ?? "Pi"
+let body = env["PI_MACOS_NOTIFY_BODY"] ?? ""
+let sound = env["PI_MACOS_NOTIFY_SOUND"] ?? ""
+let activateBundleId = env["PI_MACOS_NOTIFY_ACTIVATE_BUNDLE_ID"] ?? ""
 
 private func activateApp(bundleId: String) {
 	guard !bundleId.isEmpty else { return }
