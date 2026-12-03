@@ -4,6 +4,7 @@
   "description": "macOS notification extension for Pi (pi.dev) on agent completion and blocking prompts",
   "type": "module",
   "keywords": [
+    "pi-package",
     "pi",
     "pi-coding-agent",
     "extension",
