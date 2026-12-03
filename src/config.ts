@@ -6,7 +6,7 @@ export const DEFAULT_PROMPT_DELAY_MS = 1500;
 export const DEFAULT_SOUND = "Glass";
 export const DEFAULT_ERROR_SOUND = "Basso";
 
-export const CONFIG_PATH = join(homedir(), ".pi", "agent", "pi-ding.json");
+export const CONFIG_PATH = join(homedir(), ".pi", "agent", "pi-macos-notify.json");
 
 const FALLBACK_SOUNDS = [
 	"Basso",
@@ -25,15 +25,15 @@ const FALLBACK_SOUNDS = [
 	"Tink",
 ];
 
-export interface DingConfig {
+export interface NotifyConfig {
 	enabled?: boolean;
 	sound?: string;
 	errorSound?: string;
 	onboarded?: boolean;
 }
 
-/** Load persisted pi-ding settings, returning an empty object on missing or invalid JSON. */
-export function loadConfig(configPath = CONFIG_PATH): DingConfig {
+/** Load persisted pi-macos-notify settings, returning an empty object on missing or invalid JSON. */
+export function loadConfig(configPath = CONFIG_PATH): NotifyConfig {
 	try {
 		const raw = readFileSync(configPath, "utf8");
 		const parsed = JSON.parse(raw) as unknown;
@@ -50,8 +50,8 @@ export function loadConfig(configPath = CONFIG_PATH): DingConfig {
 	}
 }
 
-/** Persist pi-ding settings to disk, ignoring filesystem errors so the session is never disrupted. */
-export function saveConfig(config: DingConfig, configPath = CONFIG_PATH): void {
+/** Persist pi-macos-notify settings to disk, ignoring filesystem errors so the session is never disrupted. */
+export function saveConfig(config: NotifyConfig, configPath = CONFIG_PATH): void {
 	try {
 		mkdirSync(dirname(configPath), { recursive: true });
 		writeFileSync(configPath, `${JSON.stringify(config, null, 2)}\n`, "utf8");

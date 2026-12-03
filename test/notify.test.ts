@@ -32,9 +32,9 @@ test("extractMessagePreview handles string and block assistant messages", () => 
 });
 
 test("loadConfig and saveConfig round-trip valid config and ignore invalid JSON", () => {
-	const dir = mkdtempSync(join(tmpdir(), "pi-ding-test-"));
+	const dir = mkdtempSync(join(tmpdir(), "pi-macos-notify-test-"));
 	try {
-		const cfgPath = join(dir, "nested", "pi-ding.json");
+		const cfgPath = join(dir, "nested", "pi-macos-notify.json");
 		assert.deepEqual(loadConfig(cfgPath), {});
 
 		saveConfig({ enabled: false, sound: "Hero", errorSound: "Sosumi", onboarded: true }, cfgPath);
@@ -53,7 +53,7 @@ test("loadConfig and saveConfig round-trip valid config and ignore invalid JSON"
 });
 
 test("getAvailableSounds reads .aiff files and falls back when directory is missing", () => {
-	const dir = mkdtempSync(join(tmpdir(), "pi-ding-sounds-"));
+	const dir = mkdtempSync(join(tmpdir(), "pi-macos-notify-sounds-"));
 	try {
 		writeFileSync(join(dir, "Zebra.aiff"), "", "utf8");
 		writeFileSync(join(dir, "Alpha.aiff"), "", "utf8");

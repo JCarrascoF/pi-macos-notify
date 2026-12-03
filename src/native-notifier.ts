@@ -3,13 +3,14 @@ import { existsSync, mkdirSync, readFileSync, renameSync, rmSync, statSync, writ
 import { homedir, tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { CONFIG_PATH } from "./config.ts";
 
 const SRC_DIR = dirname(fileURLToPath(import.meta.url));
-export const ICON_PATH = join(SRC_DIR, "..", "assets", "pi-ding-icon.png");
+export const ICON_PATH = join(SRC_DIR, "..", "assets", "pi-macos-notify-icon.png");
 const SWIFT_TEMPLATE_PATH = join(SRC_DIR, "native", "notifier.swift");
 const PLIST_TEMPLATE_PATH = join(SRC_DIR, "native", "Info.plist.tpl");
 
-export const NATIVE_APP_PATH = join(homedir(), ".pi", "agent", "pi-ding-notifier.app");
+export const NATIVE_APP_PATH = join(homedir(), ".pi", "agent", "pi-macos-notify.app");
 const NATIVE_APP_VERSION = "11";
 const LSREGISTER_PATH =
 	"/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
@@ -28,11 +29,11 @@ export function execFileAsync(command: string, args: string[], env?: NodeJS.Proc
 
 /**
  * Compile and cache a lightweight native macOS .app bundle using swiftc + sips
- * so notifications display the custom pi-ding icon and support click-to-focus.
+ * so notifications display the custom pi-macos-notify icon and support click-to-focus.
  */
 export async function ensureNativeNotifierApp(): Promise<string | null> {
-	const binPath = join(NATIVE_APP_PATH, "Contents", "MacOS", "pi-ding-notifier");
-	const stampPath = join(NATIVE_APP_PATH, ".pi-ding-stamp");
+	const binPath = join(NATIVE_APP_PATH, "Contents", "MacOS", "pi-macos-notify");
+	const stampPath = join(NATIVE_APP_PATH, ".pi-macos-notify-stamp");
 	const iconMtime = existsSync(ICON_PATH) ? String(statSync(ICON_PATH).mtimeMs) : "no-icon";
 	const swiftMtime = existsSync(SWIFT_TEMPLATE_PATH) ? String(statSync(SWIFT_TEMPLATE_PATH).mtimeMs) : "no-swift";
 	const expectedStamp = `${NATIVE_APP_VERSION}:${iconMtime}:${swiftMtime}`;
@@ -52,12 +53,15 @@ export async function ensureNativeNotifierApp(): Promise<string | null> {
 	}
 
 	nativeAppBuildPromise = (async () => {
-		const moduleCacheDir = join(tmpdir(), "pi-ding-swift-cache");
-		const tmpApp = join(tmpdir(), `pi-ding-app-${process.pid}`);
-		const tmpBin = join(tmpApp, "Contents", "MacOS", "pi-ding-notifier");
+		const moduleCacheDir = join(tmpdir(), "pi-macos-notify-swift-cache");
+		const tmpApp = join(tmpdir(), `pi-macos-notify-app-${process.pid}`);
+		const tmpBin = join(tmpApp, "Contents", "MacOS", "pi-macos-notify");
 		try {
 			const plistTemplate = readFileSync(PLIST_TEMPLATE_PATH, "utf8");
-			const plistContent = plistTemplate.replace("__BUNDLE_ID__", `com.jcarrascof.pi-ding.v${NATIVE_APP_VERSION}`);
+			const plistContent = plistTemplate.replace(
+				"__BUNDLE_ID__",
+				`com.jcarrascof.pi-macos-notify.v${NATIVE_APP_VERSION}`,
+			);
 
 			const macosDir = join(tmpApp, "Contents", "MacOS");
 			const resourcesDir = join(tmpApp, "Contents", "Resources");
@@ -98,4 +102,31 @@ export async function ensureNativeNotifierApp(): Promise<string | null> {
 	})();
 
 	return nativeAppBuildPromise;
+}
+
+/** Unregister the helper .app from LaunchServices and remove all local macOS artifacts. */
+export async function uninstallMacArtifacts(): Promise<void> {
+	const agentDir = join(homedir(), ".pi", "agent");
+	const legacyAppPath = join(agentDir, "pi-ding-notifier.app");
+	const legacyConfigPath = join(agentDir, "pi-ding.json");
+
+	if (process.platform === "darwin") {
+		for (const appPath of [NATIVE_APP_PATH, legacyAppPath]) {
+			if (existsSync(appPath)) {
+				await execFileAsync(LSREGISTER_PATH, ["-u", appPath]).catch(() => undefined);
+			}
+		}
+	}
+
+	const targets = [
+		NATIVE_APP_PATH,
+		CONFIG_PATH,
+		legacyAppPath,
+		legacyConfigPath,
+		join(tmpdir(), "pi-macos-notify-swift-cache"),
+		join(tmpdir(), "pi-ding-swift-cache"),
+	];
+	for (const target of targets) {
+		rmSync(target, { recursive: true, force: true });
+	}
 }

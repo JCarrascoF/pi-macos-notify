@@ -1,5 +1,5 @@
 {
-  "name": "pi-ding",
+  "name": "pi-macos-notify",
   "version": "2.0.1",
   "description": "macOS notification extension for Pi (pi.dev) on agent completion and blocking prompts",
   "type": "module",
@@ -12,7 +12,7 @@
   ],
   "license": "MIT",
   "author": "JCarrascoF",
-  "repository": "github:JCarrascoF/pi-ding",
+  "repository": "github:JCarrascoF/pi-macos-notify",
   "pi": {
     "extensions": [
       "./src/index.ts"
@@ -20,7 +20,8 @@
   },
   "files": [
     "src",
-    "assets/pi-ding-icon.png"
+    "scripts/uninstall.sh",
+    "assets/pi-macos-notify-icon.png"
   ],
   "exports": {
     ".": {
@@ -30,7 +31,8 @@
   },
   "scripts": {
     "test": "node --test test/*.test.ts",
-    "check": "node --check src/*.ts"
+    "check": "node --check src/*.ts",
+    "uninstall:macos": "bash scripts/uninstall.sh"
   },
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",
