@@ -19,6 +19,8 @@
 - **Focus-aware**: suppresses notifications when your terminal or IDE (`Ghostty`, `iTerm2`, `Terminal`, `WezTerm`, `Warp`, `Kitty`, `VS Code`, `Cursor`, `Zed`, `Windsurf`, `Antigravity`) is already in the foreground.
 - **Native icon & click-to-focus**: automatically builds and caches a lightweight Swift `.app` notifier (`~/.pi/agent/pi-ding-notifier.app`) with the custom `pi-ding` icon and click-to-focus back to your terminal. Uses `terminal-notifier` if installed, or falls back to `osascript`.
 - **Interactive `/ding` command**: toggle notifications, send a test ding, or pick and live-preview system sounds right inside Pi.
+- **First-run onboarding**: on first session start, shows a hint to run `/ding test` and approve notifications in macOS.
+- **Delayed test**: `/ding test` sends the test notification after ~3s, so you can switch windows before it appears.
 
 ## Install
 
@@ -37,7 +39,7 @@ Run `/ding` with no arguments to open the interactive menu, or pass a subcommand
 | `/ding` | Open interactive action selector |
 | `/ding on` | Enable notifications (persisted) |
 | `/ding off` | Mute notifications (persisted) |
-| `/ding test` | Send a test notification immediately (ignores focus check) |
+| `/ding test` | Send a test notification after ~3s (ignores focus check) |
 | `/ding settings` | Choose and live-preview notification & error sounds |
 
 Settings chosen via `/ding` are saved to `~/.pi/agent/pi-ding.json`.
