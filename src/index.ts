@@ -268,9 +268,13 @@ export default function (pi: ExtensionAPI): void {
 		if (!enabled || !ctx.hasUI || event.aborted) return;
 
 		const project = basename(ctx.cwd) || "Pi";
-		const statusPrefix =
-			errors > 0 ? `⚠️ ${errors} ${errors === 1 ? "error" : "errores"}` : "Listo";
-		const body = preview ? `${statusPrefix} — ${preview}` : statusPrefix;
+		let body: string;
+		if (errors > 0) {
+			const errorPrefix = `⚠️ ${errors} ${errors === 1 ? "error" : "errores"}`;
+			body = preview ? `${errorPrefix} — ${preview}` : errorPrefix;
+		} else {
+			body = preview ?? "Listo";
+		}
 		const activeSound = sound === "none" ? "none" : errors > 0 ? errorSound : sound;
 		await sendMacNotification(`Pi · ${project}`, body, activeSound);
 	});
