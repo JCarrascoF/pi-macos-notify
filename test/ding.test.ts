@@ -79,4 +79,6 @@ test("buildSettledBody builds the notification body for agent_settled", () => {
 	assert.equal(buildSettledBody(0, "Final summary"), "Final summary");
 	assert.equal(buildSettledBody(1, undefined), "⚠️ 1 error");
 	assert.equal(buildSettledBody(2, "Final summary"), "⚠️ 2 errores — Final summary");
+	assert.equal(buildSettledBody(2, undefined), "⚠️ 2 errores");
+	assert.equal(buildSettledBody(1, "Final summary"), "⚠️ 1 error — Final summary");
 });
