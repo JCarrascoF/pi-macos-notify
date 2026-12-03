@@ -109,6 +109,7 @@ export default function (pi: ExtensionAPI): void {
 	let enabled = config.enabled ?? true;
 	let sound = process.env.PI_NOTIFY_SOUND ?? config.sound ?? DEFAULT_SOUND;
 	let errorSound = process.env.PI_NOTIFY_ERROR_SOUND ?? config.errorSound ?? DEFAULT_ERROR_SOUND;
+	let onboarded = config.onboarded ?? false;
 
 	let lastPreview: string | undefined;
 	let toolErrors = 0;
@@ -121,7 +122,7 @@ export default function (pi: ExtensionAPI): void {
 		}
 	};
 
-	const persist = () => saveConfig({ enabled, sound, errorSound });
+	const persist = () => saveConfig({ enabled, sound, errorSound, onboarded });
 
 	pi.registerCommand("ding", {
 		description: "Controla las notificaciones de macOS (on | off | test | settings)",
@@ -155,10 +156,15 @@ export default function (pi: ExtensionAPI): void {
 			}
 			if (action === "test") {
 				const project = basename(ctx.cwd) || "Pi";
-				await sendMacNotification(`Pi · ${project}`, "Notificación de prueba", sound, {
-					bypassFocusCheck: true,
-				});
-				ctx.ui.notify("Notificación de prueba enviada", "info");
+				ctx.ui.notify(
+					"Notificación de prueba en 3s (cambia de ventana para probar el clic; si macOS pide permiso, apruébalo)...",
+					"info",
+				);
+				setTimeout(() => {
+					void sendMacNotification(`Pi · ${project}`, "Notificación de prueba", sound, {
+						bypassFocusCheck: true,
+					});
+				}, 3000);
 				return;
 			}
 			if (action === "settings") {
@@ -205,8 +211,16 @@ export default function (pi: ExtensionAPI): void {
 		},
 	});
 
-	pi.on("session_start", async () => {
+	pi.on("session_start", async (_event, ctx) => {
 		void initTerminalBundleFallback();
+		if (!onboarded && ctx.hasUI) {
+			onboarded = true;
+			persist();
+			ctx.ui.notify(
+				"pi-ding activo. Si es la primera vez, ejecuta /ding test y aprueba las notificaciones en macOS.",
+				"info",
+			);
+		}
 	});
 
 	pi.on("agent_start", async () => {

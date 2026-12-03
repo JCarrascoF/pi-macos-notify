@@ -29,6 +29,7 @@ export interface DingConfig {
 	enabled?: boolean;
 	sound?: string;
 	errorSound?: string;
+	onboarded?: boolean;
 }
 
 /** Load persisted pi-ding settings, returning an empty object on missing or invalid JSON. */
@@ -42,6 +43,7 @@ export function loadConfig(configPath = CONFIG_PATH): DingConfig {
 			enabled: typeof cfg.enabled === "boolean" ? cfg.enabled : undefined,
 			sound: typeof cfg.sound === "string" ? cfg.sound : undefined,
 			errorSound: typeof cfg.errorSound === "string" ? cfg.errorSound : undefined,
+			onboarded: typeof cfg.onboarded === "boolean" ? cfg.onboarded : undefined,
 		};
 	} catch {
 		return {};

@@ -37,11 +37,12 @@ test("loadConfig and saveConfig round-trip valid config and ignore invalid JSON"
 		const cfgPath = join(dir, "nested", "pi-ding.json");
 		assert.deepEqual(loadConfig(cfgPath), {});
 
-		saveConfig({ enabled: false, sound: "Hero", errorSound: "Sosumi" }, cfgPath);
+		saveConfig({ enabled: false, sound: "Hero", errorSound: "Sosumi", onboarded: true }, cfgPath);
 		assert.deepEqual(loadConfig(cfgPath), {
 			enabled: false,
 			sound: "Hero",
 			errorSound: "Sosumi",
+			onboarded: true,
 		});
 
 		writeFileSync(cfgPath, "{invalid json", "utf8");
