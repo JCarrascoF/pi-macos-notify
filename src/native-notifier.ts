@@ -9,8 +9,8 @@ export const ICON_PATH = join(SRC_DIR, "..", "assets", "pi-ding-icon.png");
 const SWIFT_TEMPLATE_PATH = join(SRC_DIR, "native", "notifier.swift");
 const PLIST_TEMPLATE_PATH = join(SRC_DIR, "native", "Info.plist.tpl");
 
-const NATIVE_APP_PATH = join(homedir(), ".pi", "agent", "pi-ding-notifier.app");
-const NATIVE_APP_VERSION = "4";
+export const NATIVE_APP_PATH = join(homedir(), ".pi", "agent", "pi-ding-notifier.app");
+const NATIVE_APP_VERSION = "11";
 const LSREGISTER_PATH =
 	"/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister";
 

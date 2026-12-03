@@ -1,6 +1,6 @@
-import { type ChildProcess, execFile } from "node:child_process";
+import { type ChildProcess, execFile, spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { ensureNativeNotifierApp, execFileAsync, ICON_PATH } from "./native-notifier.ts";
+import { ensureNativeNotifierApp, execFileAsync, ICON_PATH, NATIVE_APP_PATH } from "./native-notifier.ts";
 
 const TERMINAL_BUNDLE_IDS: Record<string, string> = {
 	ghostty: "com.mitchellh.ghostty",
@@ -39,13 +39,31 @@ export function previewSound(soundName: string): void {
 	activePreview = child;
 }
 
+let fallbackBundleId: string | undefined;
+
 /** Resolve the macOS bundle identifier for the active terminal or IDE. */
 export function getTerminalBundleId(env: NodeJS.ProcessEnv = process.env): string | undefined {
 	if (env.KITTY_WINDOW_ID) {
 		return "net.kovidgoyal.kitty";
 	}
 	const termProgram = env.TERM_PROGRAM;
-	return termProgram ? TERMINAL_BUNDLE_IDS[termProgram] : undefined;
+	return (termProgram ? TERMINAL_BUNDLE_IDS[termProgram] : undefined) ?? fallbackBundleId;
+}
+
+/** Capture the frontmost app bundle ID once as a fallback for unmapped terminals (e.g. tmux). */
+export async function initTerminalBundleFallback(): Promise<void> {
+	if (getTerminalBundleId() || process.platform !== "darwin") return;
+	try {
+		const frontmost = await execFileAsync("osascript", [
+			"-e",
+			'tell application "System Events" to get bundle identifier of first application process whose frontmost is true',
+		]);
+		if (frontmost) {
+			fallbackBundleId = frontmost;
+		}
+	} catch {
+		// Ignore if System Events permission is not granted.
+	}
 }
 
 /** Return true if the terminal/IDE window is currently frontmost on macOS. */
@@ -99,17 +117,40 @@ export async function sendMacNotification(
 
 	const nativeBin = await ensureNativeNotifierApp();
 	if (nativeBin) {
+		const envVars = {
+			PI_DING_TITLE: title,
+			PI_DING_BODY: body,
+			PI_DING_SOUND: useSound ? sound : "",
+			PI_DING_ACTIVATE_BUNDLE_ID: terminalBundleId ?? "",
+		};
 		try {
-			await execFileAsync(nativeBin, [], {
-				...process.env,
-				PI_DING_TITLE: title,
-				PI_DING_BODY: body,
-				PI_DING_SOUND: useSound ? sound : "",
-				PI_DING_ACTIVATE_BUNDLE_ID: terminalBundleId ?? "",
-			});
+			await execFileAsync("open", [
+				"-n",
+				"-g",
+				"-a",
+				NATIVE_APP_PATH,
+				"--env",
+				`PI_DING_TITLE=${envVars.PI_DING_TITLE}`,
+				"--env",
+				`PI_DING_BODY=${envVars.PI_DING_BODY}`,
+				"--env",
+				`PI_DING_SOUND=${envVars.PI_DING_SOUND}`,
+				"--env",
+				`PI_DING_ACTIVATE_BUNDLE_ID=${envVars.PI_DING_ACTIVATE_BUNDLE_ID}`,
+			]);
 			return;
 		} catch {
-			// Fall back to plain osascript if the .app bundle fails.
+			try {
+				const child = spawn(nativeBin, [], {
+					detached: true,
+					stdio: "ignore",
+					env: { ...process.env, ...envVars },
+				});
+				child.unref();
+				return;
+			} catch {
+				// Fall back to plain osascript if the .app bundle fails.
+			}
 		}
 	}
 

@@ -34,7 +34,7 @@ import {
 	saveConfig,
 } from "./config.ts";
 import { extractMessagePreview, MAX_PREVIEW_CHARS, truncate } from "./format.ts";
-import { previewSound, sendMacNotification, stopPreview } from "./macos.ts";
+import { initTerminalBundleFallback, previewSound, sendMacNotification, stopPreview } from "./macos.ts";
 
 type CommandContext = Parameters<Parameters<ExtensionAPI["registerCommand"]>[1]["handler"]>[1];
 
@@ -203,6 +203,10 @@ export default function (pi: ExtensionAPI): void {
 				"info",
 			);
 		},
+	});
+
+	pi.on("session_start", async () => {
+		void initTerminalBundleFallback();
 	});
 
 	pi.on("agent_start", async () => {
