@@ -13,7 +13,10 @@
   ],
   "license": "MIT",
   "author": "JCarrascoF",
-  "repository": "github:JCarrascoF/pi-macos-notify",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JCarrascoF/pi-macos-notify.git"
+  },
   "pi": {
     "extensions": [
       "./src/index.ts"

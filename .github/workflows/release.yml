@@ -16,15 +16,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
       - name: Check version tag
         id: version
         run: |
+          NAME=$(node -p "require('./package.json').name")
           VERSION=$(node -p "require('./package.json').version")
           TAG="v$VERSION"
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           if git rev-parse "$TAG" >/dev/null 2>&1; then
             echo "exists=true" >> "$GITHUB_OUTPUT"
@@ -45,12 +48,24 @@ jobs:
           gh release create "$TAG" --title "$TAG" --generate-notes
 
       - name: Setup Node.js for npm publish
-        if: steps.version.outputs.exists == 'false'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v6
         with:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
 
-      - name: Publish to npm
-        if: steps.version.outputs.exists == 'false'
-        run: npm publish --access public
+      - name: Check if version is published on npm
+        id: npm
+        run: |
+          if npm view "${{ steps.version.outputs.name }}@${{ steps.version.outputs.version }}" version >/dev/null 2>&1; then
+            echo "published=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "published=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Update npm
+        if: steps.npm.outputs.published == 'false'
+        run: npm install -g npm@latest
+
+      - name: Stage publish to npm
+        if: steps.npm.outputs.published == 'false'
+        run: npm stage publish --access public
