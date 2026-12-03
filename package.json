@@ -1,6 +1,6 @@
 {
   "name": "pi-macos-notify",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "macOS notification extension for Pi (pi.dev) on agent completion and blocking prompts",
   "type": "module",
   "keywords": [
@@ -13,7 +13,10 @@
   ],
   "license": "MIT",
   "author": "JCarrascoF",
-  "repository": "github:JCarrascoF/pi-macos-notify",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/JCarrascoF/pi-macos-notify.git"
+  },
   "pi": {
     "extensions": [
       "./src/index.ts"
